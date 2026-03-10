@@ -275,7 +275,7 @@ static void rx_complete(struct usb_ep *ep, struct usb_request *req)
 
 	/* normal completion */
 	case 0:
-	U_ETHER_DBG("len(%d)\n", req->actual);
+		U_ETHER_DBG("len(%d)\n", req->actual);
 		skb_put(skb, req->actual);
 
 		if (dev->unwrap) {
@@ -652,8 +652,9 @@ static void tx_complete(struct usb_ep *ep, struct usb_request *req)
 	atomic_dec(&dev->tx_qlen);
 	if (netif_carrier_ok(dev->net)) {
 		spin_lock(&dev->req_lock);
-		if (dev->no_tx_req_used < tx_wakeup_threshold)
+		if (dev->no_tx_req_used < tx_wakeup_threshold) {
 			netif_wake_queue(dev->net);
+		}
 		spin_unlock(&dev->req_lock);
 	}
 }
@@ -721,9 +722,13 @@ static netdev_tx_t eth_start_xmit(struct sk_buff *skb,
 	static unsigned long	okCnt, busyCnt;
 	static DEFINE_RATELIMIT_STATE(ratelimit1, 1 * HZ, 2);
 	static DEFINE_RATELIMIT_STATE(ratelimit2, 1 * HZ, 2);
-
 	if (!skb)
 		return -EINVAL;
+
+	if (skb_linearize(skb)) {
+		dev_kfree_skb_any(skb);
+		return NETDEV_TX_OK;
+	}
 
 	pinfo = skb_shinfo(skb);
 
@@ -869,14 +874,16 @@ static netdev_tx_t eth_start_xmit(struct sk_buff *skb,
 		dev_kfree_skb_any(skb);
 		spin_lock_irqsave(&dev->req_lock, flags);
 		dev->tx_skb_hold_count++;
-		if ((dev->tx_skb_hold_count < dev->dl_max_pkts_per_xfer)
-				&& (length < (max_size - dev->net->mtu))) {
-			if (dev->no_tx_req_used > TX_REQ_THRESHOLD) {
-				list_add(&req->list, &dev->tx_reqs);
-				spin_unlock_irqrestore(&dev->req_lock, flags);
-				goto success;
-			}
-		}
+		/*
+		 * PRP patch: removed the TX aggregation deferral (goto success)
+		 * that buffered packets in the tx_reqs freelist when
+		 * no_tx_req_used > TX_REQ_THRESHOLD. On MT6765 MUSB QMU, this
+		 * deferral interacts badly with the SSH write path: the deferred
+		 * packet is only flushed by tx_complete, which may not fire for
+		 * ~40-50ms (likely the TCP delayed-ACK cycle on the host).
+		 * Removing this block forces every packet directly to
+		 * usb_ep_queue(), eliminating the deferral window.
+		 */
 
 		dev->no_tx_req_used++;
 		dev->tx_skb_hold_count = 0;
@@ -960,7 +967,6 @@ static netdev_tx_t eth_start_xmit(struct sk_buff *skb,
 		list_add_tail(&req->list, &dev->tx_reqs);
 		spin_unlock_irqrestore(&dev->req_lock, flags);
 	}
-success:
 	return NETDEV_TX_OK;
 }
 

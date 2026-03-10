@@ -535,7 +535,8 @@ static void rndis_command_complete(struct usb_ep *ep, struct usb_request *req)
 	buf = (rndis_init_msg_type *)req->buf;
 	if (buf->MessageType == RNDIS_MSG_INIT) {
 		if (buf->MaxTransferSize > 2048) {
-			rndis->port.multi_pkt_xfer = 1;
+			/* Disable TX aggregation on A16: it delays tiny SSH packets. */
+			rndis->port.multi_pkt_xfer = 0;
 			rndis->port.dl_max_transfer_len = buf->MaxTransferSize;
 			gether_update_dl_max_xfer_size(&rndis->port,
 					rndis->port.dl_max_transfer_len);
