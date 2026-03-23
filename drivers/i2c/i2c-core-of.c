@@ -22,6 +22,10 @@
 
 #include "i2c-core.h"
 
+#ifdef OPLUS_FEATURE_CHG_BASIC
+#else
+#endif
+
 int of_i2c_get_board_info(struct device *dev, struct device_node *node,
 			  struct i2c_board_info *info)
 {
@@ -90,6 +94,7 @@ void of_i2c_register_devices(struct i2c_adapter *adap)
 {
 	struct device_node *bus, *node;
 	struct i2c_client *client;
+	u32 addr;
 
 	/* Only register child devices if the adapter has a node pointer set */
 	if (!adap->dev.of_node)
@@ -105,12 +110,15 @@ void of_i2c_register_devices(struct i2c_adapter *adap)
 		if (of_node_test_and_set_flag(node, OF_POPULATED))
 			continue;
 
+		addr = ~0U;
+		of_property_read_u32(node, "reg", &addr);
 		client = of_i2c_register_device(adap, node);
 		if (IS_ERR(client)) {
 			dev_err(&adap->dev,
 				 "Failed to create I2C device for %pOF\n",
 				 node);
 			of_node_clear_flag(node, OF_POPULATED);
+		} else {
 		}
 	}
 

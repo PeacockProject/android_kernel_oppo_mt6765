@@ -30,7 +30,8 @@
 #define MAU_NR_PER_M4U_SLAVE      (1)
 
 /* smi */
-#ifdef CONFIG_MACH_MT6765
+#if defined(CONFIG_MACH_MT6765) || \
+	(!defined(CONFIG_MACH_MT6765) && !defined(CONFIG_MACH_MT6761))
 #define SMI_LARB_NR               (4)
 #elif defined(CONFIG_MACH_MT6761)
 #define SMI_LARB_NR               (3)

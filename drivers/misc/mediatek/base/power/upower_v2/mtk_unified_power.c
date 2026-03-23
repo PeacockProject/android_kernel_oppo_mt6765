@@ -342,9 +342,10 @@ static void upower_wait_for_eem_volt_done(void)
 #ifndef EEM_NOT_SET_VOLT
 	unsigned char eem_volt_not_ready = 0;
 	int i;
+	int timeout = 50000; /* ~5 seconds at 100us per iteration */
 
 	udelay(100);
-	while (1) {
+	while (timeout-- > 0) {
 		eem_volt_not_ready = 0;
 		for (i = 0; i < NR_UPOWER_BANK; i++) {
 			if (upower_tbl_ref[i].row[UPOWER_OPP_NUM - 1].volt == 0)
@@ -356,6 +357,8 @@ static void upower_wait_for_eem_volt_done(void)
 		upower_debug("wait for eem update\n");
 		udelay(100);
 	}
+	if (eem_volt_not_ready)
+		pr_notice("upower: EEM volt timeout, using defaults\n");
 #endif
 }
 
@@ -845,6 +848,11 @@ static int __init upower_init(void)
 		confirm_volt();
 #endif
 		upower_wait_for_eem_volt_done();
+		/* If EEM timed out, fall back to default voltages */
+		if (upower_tbl_ref[0].row[UPOWER_OPP_NUM - 1].volt == 0) {
+			upower_init_lkgidx();
+			upower_init_volt();
+		}
 	}
 	upower_update_dyn_pwr();
 	upower_update_lkg_pwr();

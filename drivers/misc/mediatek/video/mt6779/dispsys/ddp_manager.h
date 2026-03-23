@@ -11,7 +11,7 @@
 #include "ddp_info.h"
 #include "ddp_path.h"
 
-#if defined(CONFIG_MTK_CMDQ)
+#if defined(CONFIG_MTK_CMDQ) || defined(CONFIG_MTK_CMDQ_V3)
 #include "cmdq_record.h"
 #endif
 

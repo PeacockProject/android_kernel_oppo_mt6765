@@ -2597,6 +2597,13 @@ __func__, __LINE__, det->name, det->real_vboot, det->VBOOT);
 			eem_error
 			("init01 wait time is %d, bankmask:0x%x[/0x%x]\n",
 			timeout, out, final_init01_flag);
+
+		if (timeout > 50000) {
+			eem_error
+			("init01 timeout, bankmask:0x%x[/0x%x]\n",
+			out, final_init01_flag);
+			break;
+		}
 	}
 
 #if ENABLE_LOO

@@ -492,7 +492,7 @@ static long AF_ControlParam(unsigned long a_u4Param)
 	switch (CtrlCmd.i8CmdID) {
 	case CONVERT_CCU_TIMESTAMP:
 		{
-#if defined(CONFIG_MACH_MT6779) || (CONFIG_MACH_MT6765)
+#if defined(CONFIG_MACH_MT6779) || defined(CONFIG_MACH_MT6765)
 		long long monotonicTime = 0;
 		long long hwTickCnt     = 0;
 

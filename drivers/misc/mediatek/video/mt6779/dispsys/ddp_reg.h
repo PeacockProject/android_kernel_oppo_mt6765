@@ -10,7 +10,7 @@
 #include <linux/io.h>
 /* #include "mt-plat/sync_write.h" */
 #include "display_recorder.h"
-#if defined(CONFIG_MTK_CMDQ)
+#if defined(CONFIG_MTK_CMDQ) || defined(CONFIG_MTK_CMDQ_V3)
 #include "cmdq_record.h"
 #include "cmdq_core.h"
 #endif

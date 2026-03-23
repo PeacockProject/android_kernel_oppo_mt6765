@@ -37,6 +37,10 @@
 
 #include <linux/sched/rt.h>
 
+#ifdef OPLUS_FEATURE_CHG_BASIC
+#else
+#endif
+
 #define CONFIG_MTK_GAUGE_VERSION 30
 
 #if defined(CONFIG_WATER_DETECTION) || defined(CONFIG_CABLE_TYPE_DETECTION)
@@ -2744,6 +2748,10 @@ static int mt6360_i2c_probe(struct i2c_client *client,
 	bool use_dt = client->dev.of_node;
 	struct mt6360_chip *chip;
 	int ret, chip_id;
+	bool trace_4e = (client->addr == 0x4e);
+
+	if (trace_4e) {
+	}
 
 	pr_info("%s\n", __func__);
 	ret = i2c_check_functionality(client->adapter,
@@ -2752,6 +2760,8 @@ static int mt6360_i2c_probe(struct i2c_client *client,
 	pr_info("%s I2C functionality : %s\n", __func__, ret ? "ok" : "fail");
 
 	chip_id = mt6360_check_revision(client);
+	if (trace_4e) {
+	}
 	if (chip_id < 0)
 		return chip_id;
 

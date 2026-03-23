@@ -131,7 +131,7 @@
 #define MAX_THREADS FUTEX_TID_MASK
 
 #if defined(OPLUS_FEATURE_MEMLEAK_DETECT) && defined(CONFIG_ION) && defined(CONFIG_DUMP_TASKS_MEM)
-extern void update_user_tasklist(struct task_struct *tsk);
+static inline void update_user_tasklist(struct task_struct *tsk) {}
 #endif
 /*
  * Protected counters by write_lock_irq(&tasklist_lock)

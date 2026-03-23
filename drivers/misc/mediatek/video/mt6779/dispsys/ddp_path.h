@@ -8,7 +8,7 @@
 #define __DDP_PATH_H__
 
 #include "ddp_info.h"
-#if defined(CONFIG_MTK_CMDQ)
+#if defined(CONFIG_MTK_CMDQ) || defined(CONFIG_MTK_CMDQ_V3)
 #include "cmdq_record.h"
 #endif
 

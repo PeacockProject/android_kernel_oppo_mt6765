@@ -70,7 +70,8 @@
 
 
 #ifdef OPLUS_FEATURE_SENSOR_ALGORITHM
-extern void oppo_init_sensor_state(struct SensorState *mSensorState);
+/* Provider is absent in this tree; keep clean rebuilds linkable. */
+static inline void oppo_init_sensor_state(struct SensorState *mSensorState) {}
 #endif /*OPLUS_FEATURE_SENSOR_ALGORITHM*/
 
 

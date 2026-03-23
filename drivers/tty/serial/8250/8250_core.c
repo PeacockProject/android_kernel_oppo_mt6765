@@ -1117,7 +1117,12 @@ int serial8250_register_8250_port(struct uart_8250_port *up)
 				ret = uart_add_one_port(&serial8250_reg,
 						&uart->port);
 			} else {
-				ret = uart_add_one_port(&serial8250_reg_no_console,
+				/*
+				 * Diagnostic A/B: keep the false-console decision, but
+				 * register through the normal serial8250 registry to test
+				 * whether the no-console registry is the remaining blocker.
+				 */
+				ret = uart_add_one_port(&serial8250_reg,
 						&uart->port);
 			}
 #endif /*OPLUS_FEATURE_CHG_BASIC*/

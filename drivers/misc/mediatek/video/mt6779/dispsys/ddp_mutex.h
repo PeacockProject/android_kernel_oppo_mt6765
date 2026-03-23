@@ -7,7 +7,7 @@
 #ifndef __DSI_MUTEX_H__
 #define __DSI_MUTEX_H__
 
-#if defined(CONFIG_MTK_CMDQ)
+#if defined(CONFIG_MTK_CMDQ) || defined(CONFIG_MTK_CMDQ_V3)
 #include "cmdq_record.h"
 #endif
 #include "ddp_hal.h"

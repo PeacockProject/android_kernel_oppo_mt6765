@@ -27,6 +27,8 @@ ifeq ($(CONFIG_MACH_MT6779), y)
   ccflags-y += -I$(srctree)/drivers/misc/mediatek/timer/timesync/
 else ifeq ($(CONFIG_MACH_MT6765), y)
   ccflags-y += -I$(srctree)/drivers/misc/mediatek/timer/timesync/
+else ifeq ($(MTK_PLATFORM), mt6765)
+  ccflags-y += -I$(srctree)/drivers/misc/mediatek/timer/timesync/
 endif
 
 obj-$(CONFIG_MTK_LENS)    += subaf.o

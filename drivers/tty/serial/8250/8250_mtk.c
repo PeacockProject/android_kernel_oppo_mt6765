@@ -16,6 +16,7 @@
 #include <linux/serial_reg.h>
 #include <linux/console.h>
 #include <linux/dma-mapping.h>
+#include <linux/string.h>
 #include <linux/tty.h>
 #include <linux/tty_flip.h>
 #include <linux/delay.h>
@@ -131,14 +132,25 @@ enum {
 static struct pinctrl *serial_pinctrl = NULL;
 static struct pinctrl_state *rx_pinctrl_state_diable = NULL;
 static struct pinctrl_state *tx_pinctrl_state_diable = NULL;
+extern char *saved_command_line;
 
 bool boot_with_console(void)
 {
 	static bool is_console_initial = false;
 	static bool boot_uart_status = false;
+	bool uartlog = false;
 	int boot_mode = 0;
 
 	if (is_console_initial) {
+		return boot_uart_status;
+	}
+
+	if (saved_command_line &&
+	    (strstr(saved_command_line, "console=ttyS0") ||
+	     strstr(saved_command_line, "earlycon") ||
+	     strstr(saved_command_line, "printk.force_uart=1"))) {
+		boot_uart_status = true;
+		is_console_initial = true;
 		return boot_uart_status;
 	}
 
@@ -147,7 +159,8 @@ bool boot_with_console(void)
 	if (boot_mode == FACTORY_BOOT || boot_mode == ATE_FACTORY_BOOT) {
 		boot_uart_status = true;
 	} else {
-		if (mt_get_uartlog_status() == true) {
+		uartlog = mt_get_uartlog_status();
+		if (uartlog == true) {
 			boot_uart_status = true;
 		} else {
 			boot_uart_status = false;
@@ -595,6 +608,7 @@ static int mtk8250_probe(struct platform_device *pdev)
 	struct resource *regs = platform_get_resource(pdev, IORESOURCE_MEM, 0);
 	struct resource *irq = platform_get_resource(pdev, IORESOURCE_IRQ, 0);
 	struct mtk8250_data *data;
+	bool console_boot;
 	int err;
 
 	if (!regs || !irq) {
@@ -620,33 +634,35 @@ static int mtk8250_probe(struct platform_device *pdev)
 	} else
 		return -ENODEV;
 #ifdef OPLUS_FEATURE_CHG_BASIC
-	if (boot_with_console() == false) {
+	console_boot = boot_with_console();
+	if (console_boot == false) {
+		/*
+		 * Diagnostic bypass: the current staged boot dies in the false-console
+		 * pinctrl branch after RX state handling and before any TX result
+		 * marker. Skip the branch entirely to prove whether it is the blocker.
+		 */
+		goto skip_false_console_pinctrl;
 		serial_pinctrl = devm_pinctrl_get(&pdev->dev);
 		if (IS_ERR_OR_NULL(serial_pinctrl)) {
-			pr_err("%s: No serial_pinctrl config specified!\n", __func__);
 		} else {
 			rx_pinctrl_state_diable = pinctrl_lookup_state(serial_pinctrl, "uart0_rx_gpio");
 			if (IS_ERR_OR_NULL(rx_pinctrl_state_diable)) {
-				pr_err("%s: No serial_pinctrl_state config specified!\n", __func__);
 			} else {
-				pr_err("%s: rx serial_pinctrl_state config specified!\n", __func__);
 				pinctrl_select_state(serial_pinctrl, rx_pinctrl_state_diable);
 			}
 
 			tx_pinctrl_state_diable = pinctrl_lookup_state(serial_pinctrl, "uart0_tx_gpio");
 			if (IS_ERR_OR_NULL(tx_pinctrl_state_diable)) {
-				pr_err("%s: No serial_pinctrl_state config specified!\n", __func__);
 			} else {
-				pr_err("%s: tx serial_pinctrl_state config specified!\n", __func__);
 				pinctrl_select_state(serial_pinctrl, tx_pinctrl_state_diable);
 			}
 		}
 		if (!IS_ERR_OR_NULL(rx_pinctrl_state_diable)
 				|| !IS_ERR_OR_NULL(tx_pinctrl_state_diable)) {
-			pr_err("%s: boot with console false\n", __func__);
 			return -ENODEV;
 		}
 	}
+skip_false_console_pinctrl:
 #endif /*OPLUS_FEATURE_CHG_BASIC*/
 
 	spin_lock_init(&uart.port.lock);
@@ -745,7 +761,18 @@ static struct platform_driver mtk8250_platform_driver = {
 	.probe			= mtk8250_probe,
 	.remove			= mtk8250_remove,
 };
-module_platform_driver(mtk8250_platform_driver);
+
+static int __init mtk8250_platform_driver_init(void)
+{
+	return platform_driver_register(&mtk8250_platform_driver);
+}
+module_init(mtk8250_platform_driver_init);
+
+static void __exit mtk8250_platform_driver_exit(void)
+{
+	platform_driver_unregister(&mtk8250_platform_driver);
+}
+module_exit(mtk8250_platform_driver_exit);
 
 #ifdef CONFIG_SERIAL_8250_CONSOLE
 static int __init early_mtk8250_setup(struct earlycon_device *device,

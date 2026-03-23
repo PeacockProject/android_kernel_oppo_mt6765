@@ -16,6 +16,7 @@ ifeq ($(subst ",,$(CONFIG_MTK_SENSOR_ARCHITECTURE)), 1.0)
 obj-y += sensors-1.0/
 endif
 
+obj-y += mk_stubs.o
 obj-$(CONFIG_MTK_CCCI_DEVICES)	+=  ccci_util/
 obj-$(CONFIG_MTK_NET_CCMNI) +=  ccmni/
 obj-$(CONFIG_MTK_DRAMC_LEGACY) += dramc/

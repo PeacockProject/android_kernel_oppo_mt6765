@@ -49,6 +49,10 @@
 
 #include "i2c-core.h"
 
+#ifdef OPLUS_FEATURE_CHG_BASIC
+#else
+#endif
+
 #define CREATE_TRACE_POINTS
 #include <trace/events/i2c.h>
 
@@ -741,7 +745,6 @@ i2c_new_device(struct i2c_adapter *adap, struct i2c_board_info const *info)
 {
 	struct i2c_client	*client;
 	int			status;
-
 	client = kzalloc(sizeof *client, GFP_KERNEL);
 	if (!client)
 		return NULL;

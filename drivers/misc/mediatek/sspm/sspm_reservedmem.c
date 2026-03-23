@@ -161,7 +161,12 @@ int sspm_reserve_memory_init(void)
 	 * or sspm_reserve_mblock does not match dts
 	 */
 
-	BUG_ON(accumlate_memory_size > sspm_mem_size);
+	if (WARN_ON(accumlate_memory_size > sspm_mem_size)) {
+		pr_err("[SSPM] reserved mem overflow: need 0x%llx but only 0x%llx available\n",
+			(unsigned long long)accumlate_memory_size,
+			(unsigned long long)sspm_mem_size);
+		return -ENOMEM;
+	}
 
 #ifdef DEBUG
 	for (id = 0; id < NUMS_MEM_ID; id++) {

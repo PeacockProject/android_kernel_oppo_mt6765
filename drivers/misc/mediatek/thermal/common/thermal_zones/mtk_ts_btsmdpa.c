@@ -589,6 +589,9 @@ static int get_hw_btsmdpa_temp(void)
 	int ret = 0, data[4], i, ret_value = 0, ret_temp = 0, output;
 	int times = 1, Channel = g_RAP_ADC_channel; /* 6752=0(AUX_IN1_NTC) */
 	static int valid_temp;
+#if defined(APPLY_AUXADC_CALI_DATA)
+	int auxadc_cali_temp;
+#endif
 #endif
 
 #ifdef VENDOR_EDIT
@@ -617,10 +620,6 @@ static int get_hw_btsmdpa_temp(void)
 	ret = val;
 
 #else
-
-#if defined(APPLY_AUXADC_CALI_DATA)
-	int auxadc_cali_temp;
-#endif
 
 	if (IMM_IsAdcInitReady() == 0) {
 		mtkts_btsmdpa_printk(

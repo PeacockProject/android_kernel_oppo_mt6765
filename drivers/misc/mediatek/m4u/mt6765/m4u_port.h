@@ -9,7 +9,8 @@
 /* ==================================== */
 /* about portid */
 /* ==================================== */
-#ifdef CONFIG_MACH_MT6765
+#if defined(CONFIG_MACH_MT6765) || \
+	(!defined(CONFIG_MACH_MT6765) && !defined(CONFIG_MACH_MT6761))
 enum {
 	/*larb0 */
 	M4U_PORT_DISP_OVL0,

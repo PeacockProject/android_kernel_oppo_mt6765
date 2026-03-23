@@ -40,6 +40,9 @@ else ifeq ($(CONFIG_MACH_MT6757),y)
   obj-$(CONFIG_MTK_CAMERA_ISP_DPE_SUPPORT) += mt6757/camera_dpe.o
 else ifeq ($(CONFIG_MACH_MT6762),y)
   obj-$(CONFIG_MTK_CAMERA_ISP_DPE_SUPPORT) += mt6765/camera_dpe.o
+else ifeq ($(MTK_PLATFORM),mt6765)
+  obj-$(CONFIG_MTK_CAMERA_ISP_DPE_SUPPORT) += engine_request.o
+  obj-$(CONFIG_MTK_CAMERA_ISP_DPE_SUPPORT) += mt6765/camera_dpe.o
 else
   obj-$(CONFIG_MTK_CAMERA_ISP_DPE_SUPPORT) += $(MTK_PLATFORM)/engine_request.o
   obj-$(CONFIG_MTK_CAMERA_ISP_DPE_SUPPORT) += $(MTK_PLATFORM)/camera_dpe.o

@@ -35,6 +35,12 @@ extern "C" {
 #include "mtk_unified_power_mt6779.h"
 #endif
 
+#if !defined(CONFIG_MACH_MT6763) && !defined(CONFIG_MACH_MT6758) && \
+	!defined(CONFIG_MACH_MT6765) && !defined(CONFIG_MACH_MT6761) && \
+	!defined(CONFIG_MACH_MT3967) && !defined(CONFIG_MACH_MT6779)
+#include "mtk_unified_power_mt6765.h"
+#endif
+
 #define UPOWER_TAG "[UPOWER]"
 
 #define upower_error(fmt, args...) pr_debug(UPOWER_TAG fmt, ##args)

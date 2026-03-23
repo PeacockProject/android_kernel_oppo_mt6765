@@ -34,6 +34,8 @@ ifeq ($(CONFIG_MACH_MT6779), y)
 endif
 ifeq ($(CONFIG_MACH_MT6765), y)
   ccflags-y += -I$(srctree)/drivers/misc/mediatek/timer/timesync/
+else ifeq ($(MTK_PLATFORM), mt6765)
+  ccflags-y += -I$(srctree)/drivers/misc/mediatek/timer/timesync/
 endif
 
 obj-$(CONFIG_MTK_LENS)    += mainaf.o
@@ -85,4 +87,3 @@ mainaf-y  += common/bu64253gwzaf/BU64253GWZAF.o
 mainaf-y  += common/fp5516af/FP5516AF.o
 mainaf-y  += common/bu64253af/BU64253AF.o
 #endif
-

@@ -47,6 +47,77 @@
 
 #define __PHYS_OFFSET	(KERNEL_START - TEXT_OFFSET)
 
+/*
+ * MK staged-boot UART breadcrumbs.
+ * Writes "Kn\r\n" directly to MTK UART0 at physical 0x11002000.
+ * Works at any EL with MMU off.  Clobbers x10, x11.
+ * Uses \@ for GAS per-expansion unique local labels.
+ */
+.macro mk_bread digit
+	movz	x10, #0x1100, lsl #16
+	add	x10, x10, #0x2000
+.Lbr_a\digit\()_\@:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lbr_a\digit\()_\@
+	mov	w11, #'K'
+	str	w11, [x10]
+.Lbr_b\digit\()_\@:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lbr_b\digit\()_\@
+	mov	w11, #('0' + \digit)
+	str	w11, [x10]
+.Lbr_c\digit\()_\@:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lbr_c\digit\()_\@
+	mov	w11, #'\r'
+	str	w11, [x10]
+.Lbr_d\digit\()_\@:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lbr_d\digit\()_\@
+	mov	w11, #'\n'
+	str	w11, [x10]
+.endm
+
+/*
+ * mk_puthex64: print 64-bit register \xreg as 16 hex digits + "\r\n".
+ * Clobbers x10 (UART base), x11 (nibble/LSR), x12 (copy of value), x13 (bit count).
+ * Must not be in .idmap.text (too large); use only from __INIT sections.
+ */
+.macro mk_puthex64 xreg
+	movz	x10, #0x1100, lsl #16
+	add	x10, x10, #0x2000
+	mov	x12, \xreg
+	mov	x13, #64		// bits remaining
+.Lph_loop_\@:
+	sub	x13, x13, #4
+	lsrv	x11, x12, x13
+	and	x11, x11, #0xf
+	cmp	x11, #10
+	blt	.Lph_lt10_\@
+	add	x11, x11, #('a' - 10)
+	b	.Lph_emit_\@
+.Lph_lt10_\@:
+	add	x11, x11, #'0'
+.Lph_emit_\@:
+.Lph_thre_\@:
+	ldr	w10, [x10, #0x14]
+	tbz	x10, #5, .Lph_thre_\@
+	movz	x10, #0x1100, lsl #16
+	add	x10, x10, #0x2000
+	str	w11, [x10]
+	cbnz	x13, .Lph_loop_\@
+.Lph_cr_\@:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lph_cr_\@
+	mov	w11, #'\r'
+	str	w11, [x10]
+.Lph_lf_\@:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lph_lf_\@
+	mov	w11, #'\n'
+	str	w11, [x10]
+.endm
+
 #if (TEXT_OFFSET & 0xfff) != 0
 #error TEXT_OFFSET must be at least 4KB aligned
 #elif (PAGE_OFFSET & 0x1fffff) != 0
@@ -117,12 +188,16 @@ pe_header:
 	 *                                        current RELR displacement
 	 */
 ENTRY(stext)
+	mk_bread 1				// K1: kernel entry reached
 	bl	preserve_boot_args
+	mk_bread 2				// K2: after preserve_boot_args
 	bl	el2_setup			// Drop to EL1, w0=cpu_boot_mode
+	mk_bread 3				// K3: after el2_setup (now at EL1)
 	adrp	x23, __PHYS_OFFSET
 	and	x23, x23, MIN_KIMG_ALIGN - 1	// KASLR offset, defaults to 0
 	bl	set_cpu_boot_mode_flag
 	bl	__create_page_tables
+	mk_bread 4				// K4: after __create_page_tables
 	/*
 	 * The following calls CPU setup code, see arch/arm64/mm/proc.S for
 	 * details.
@@ -130,6 +205,7 @@ ENTRY(stext)
 	 * the TCR will have been set.
 	 */
 	bl	__cpu_setup			// initialise processor
+	mk_bread 5				// K5: after __cpu_setup (TCR/MAIR/TLB ready)
 	b	__primary_switch
 ENDPROC(stext)
 
@@ -765,6 +841,37 @@ ENDPROC(__secondary_switched)
  * Checks if the selected granule size is supported by the CPU.
  * If it isn't, park the CPU
  */
+/*
+ * mk_idmap_puthex32: print w5 as 8 hex digits to UART + space.
+ * In .idmap.text. Clobbers x5, x6, x7, x10, x11. Leaf (no stack).
+ */
+mk_idmap_puthex32:
+	movz	x10, #0x1100, lsl #16
+	add	x10, x10, #0x2000
+	mov	x7, #28			// starting shift: bits 31:28 first
+.Lph32_loop:
+	lsrv	x11, x5, x7
+	and	x11, x11, #0xf
+	cmp	x11, #10
+	blt	.Lph32_digit
+	add	x11, x11, #('a' - 10)
+	b	.Lph32_emit
+.Lph32_digit:
+	add	x11, x11, #'0'
+.Lph32_emit:
+.Lph32_thre:
+	ldr	w6, [x10, #0x14]
+	tbz	x6, #5, .Lph32_thre
+	str	w11, [x10]
+	subs	x7, x7, #4
+	b.pl	.Lph32_loop
+.Lph32_spc:
+	ldr	w6, [x10, #0x14]
+	tbz	x6, #5, .Lph32_spc
+	mov	w6, #' '
+	str	w6, [x10]
+	ret
+
 ENTRY(__enable_mmu)
 	mrs	x1, ID_AA64MMFR0_EL1
 	ubfx	x2, x1, #ID_AA64MMFR0_TGRAN_SHIFT, 4
@@ -775,9 +882,56 @@ ENTRY(__enable_mmu)
 	adrp	x2, swapper_pg_dir
 	phys_to_ttbr x3, x1
 	phys_to_ttbr x4, x2
+	mk_bread 6				// K6: TTBRs computed, about to load
 	msr	ttbr0_el1, x3			// load TTBR0
 	msr	ttbr1_el1, x4			// load TTBR1
 	isb
+	/*
+	 * K6b: dump SCTLR/TTBR0/TTBR1 just before enabling MMU.
+	 * bl clobbers x30; save it in x12 (not used by __enable_mmu or
+	 * mk_idmap_puthex32). mk_idmap_puthex32 clobbers x5-x7,x10,x11.
+	 */
+	mov	x12, x30		// save caller's LR
+	movz	x10, #0x1100, lsl #16
+	add	x10, x10, #0x2000
+.Lk6b_spfx:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lk6b_spfx
+	mov	w11, #'S'
+	str	w11, [x10]
+	mov	x5, x0			// SCTLR_EL1 value to dump
+	bl	mk_idmap_puthex32
+	movz	x10, #0x1100, lsl #16
+	add	x10, x10, #0x2000
+.Lk6b_apfx:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lk6b_apfx
+	mov	w11, #'A'
+	str	w11, [x10]
+	mov	x5, x3			// TTBR0_EL1 value to dump
+	bl	mk_idmap_puthex32
+	movz	x10, #0x1100, lsl #16
+	add	x10, x10, #0x2000
+.Lk6b_bpfx:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lk6b_bpfx
+	mov	w11, #'B'
+	str	w11, [x10]
+	mov	x5, x4			// TTBR1_EL1 value to dump
+	bl	mk_idmap_puthex32
+	movz	x10, #0x1100, lsl #16
+	add	x10, x10, #0x2000
+.Lk6b_cr:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lk6b_cr
+	mov	w11, #'\r'
+	str	w11, [x10]
+.Lk6b_lf:
+	ldr	w11, [x10, #0x14]
+	tbz	x11, #5, .Lk6b_lf
+	mov	w11, #'\n'
+	str	w11, [x10]
+	mov	x30, x12		// restore caller's LR
 	msr	sctlr_el1, x0
 	isb
 	/*

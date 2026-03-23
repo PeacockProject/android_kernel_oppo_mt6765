@@ -31,6 +31,10 @@
 
 #include <linux/sched/rt.h>
 
+#ifdef OPLUS_FEATURE_CHG_BASIC
+#else
+#endif
+
 /* #define DEBUG_GPIO	66 */
 
 #define RT1711H_DRV_VERSION	"2.0.3_MTK"
@@ -1572,6 +1576,10 @@ static int rt1711_i2c_probe(struct i2c_client *client,
 	struct rt1711_chip *chip;
 	int ret = 0, chip_id;
 	bool use_dt = client->dev.of_node;
+	bool trace_4e = (client->addr == 0x4e);
+
+	if (trace_4e) {
+	}
 
 	pr_info("%s\n", __func__);
 	if (i2c_check_functionality(client->adapter,
@@ -1581,6 +1589,8 @@ static int rt1711_i2c_probe(struct i2c_client *client,
 		pr_info("I2C functionality check : failuare...\n");
 
 	chip_id = rt1711h_check_revision(client);
+	if (trace_4e) {
+	}
 	if (chip_id < 0)
 		return chip_id;
 

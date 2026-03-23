@@ -6,7 +6,8 @@
 #ifndef __M4U_PORT_PRIV_H__
 #define __M4U_PORT_PRIV_H__
 
-#ifdef CONFIG_MACH_MT6765
+#if defined(CONFIG_MACH_MT6765) || \
+	(!defined(CONFIG_MACH_MT6765) && !defined(CONFIG_MACH_MT6761))
 static const char *const gM4U_SMILARB[] = {
 	"mediatek,smi_larb0", "mediatek,smi_larb1",
 	"mediatek,smi_larb2", "mediatek,smi_larb3"

@@ -33,6 +33,7 @@
 
 #ifdef OPLUS_FEATURE_CHG_BASIC
 #include <mt-plat/mtk_boot_common.h>
+#else
 #endif
 
 #include "i2c-mtk.h"
@@ -1847,10 +1848,10 @@ static int mt_i2c_probe(struct platform_device *pdev)
 	if (!i2c->fifo_only) {
 		res = platform_get_resource(pdev, IORESOURCE_MEM, 1);
 
-		i2c->pdmabase = devm_ioremap_resource(&pdev->dev, res);
-		if (IS_ERR(i2c->pdmabase))
-			return PTR_ERR(i2c->pdmabase);
-	}
+			i2c->pdmabase = devm_ioremap_resource(&pdev->dev, res);
+			if (IS_ERR(i2c->pdmabase))
+				return PTR_ERR(i2c->pdmabase);
+		}
 
 	i2c->gpiobase = devm_ioremap(&pdev->dev, i2c->gpio_start, i2c->mem_len);
 	if (IS_ERR(i2c->gpiobase)) {
@@ -1875,8 +1876,8 @@ static int mt_i2c_probe(struct platform_device *pdev)
 		return -EINVAL;
 
 #ifdef VENDOR_EDIT
-		i2c->pctrl = devm_pinctrl_get(&pdev->dev);
-#endif
+			i2c->pctrl = devm_pinctrl_get(&pdev->dev);
+	#endif
 
 	i2c->dev_comp = of_id->data;
 	i2c->adap.dev.of_node = pdev->dev.of_node;
@@ -1896,11 +1897,11 @@ static int mt_i2c_probe(struct platform_device *pdev)
 			return -EINVAL;
 		}
 	} else if (i2c->dev_comp->dma_support == DMA_SUPPORT_64G) {
-		if (dma_set_mask(&pdev->dev, DMA_BIT_MASK(36))) {
-			dev_info(&pdev->dev, "dma_set_mask return error.\n");
-			return -EINVAL;
+			if (dma_set_mask(&pdev->dev, DMA_BIT_MASK(36))) {
+				dev_info(&pdev->dev, "dma_set_mask return error.\n");
+				return -EINVAL;
+			}
 		}
-	}
 
 #if !defined(CONFIG_MT_I2C_FPGA_ENABLE)
 	i2c->clk_main = devm_clk_get(&pdev->dev, "main");
@@ -1937,9 +1938,9 @@ static int mt_i2c_probe(struct platform_device *pdev)
 			return PTR_ERR(i2c->clk_pmic);
 		}
 		clk_src_in_hz = clk_get_rate(i2c->clk_pmic) / i2c->clk_src_div;
-	} else {
-		clk_src_in_hz = clk_get_rate(i2c->clk_main) / i2c->clk_src_div;
-	}
+		} else {
+			clk_src_in_hz = clk_get_rate(i2c->clk_main) / i2c->clk_src_div;
+		}
 	i2c->main_clk = clk_src_in_hz;
 	dev_info(&pdev->dev, "i2c%d clock source %p,clock src frequency %d\n",
 		i2c->id, i2c->clk_main, clk_src_in_hz);
@@ -2096,7 +2097,10 @@ static s32 __init mt_i2c_init(void)
 	if (!mt_i2c_parse_comp_data())
 		pr_info("Get compatible data from dts successfully.\n");
 
-	return platform_driver_register(&mt_i2c_driver);
+	{
+		s32 ret = platform_driver_register(&mt_i2c_driver);
+		return ret;
+	}
 }
 
 static void __exit mt_i2c_exit(void)

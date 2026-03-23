@@ -25,6 +25,8 @@ subdir-ccflags-y += -I$(MTK_CUSTOM_PATH)/lens/mtk/main3/inc
 
 ifeq ($(CONFIG_MACH_MT6779), y)
   ccflags-y += -I$(srctree)/drivers/misc/mediatek/timer/timesync/
+else ifeq ($(MTK_PLATFORM), mt6765)
+  ccflags-y += -I$(srctree)/drivers/misc/mediatek/timer/timesync/
 endif
 
 obj-$(CONFIG_MTK_LENS)    += main3af.o
