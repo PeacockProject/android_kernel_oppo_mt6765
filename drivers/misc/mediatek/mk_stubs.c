@@ -23,4 +23,15 @@ int phx_is_system_boot_completed(void)
 	return 0;
 }
 EXPORT_SYMBOL(phx_is_system_boot_completed);
+
+int phx_is_phoenix_boot_completed(void)
+{
+	return 1;
+}
+EXPORT_SYMBOL(phx_is_phoenix_boot_completed);
+
+void phx_set_boot_error(const char *error)
+{
+}
+EXPORT_SYMBOL(phx_set_boot_error);
 #endif

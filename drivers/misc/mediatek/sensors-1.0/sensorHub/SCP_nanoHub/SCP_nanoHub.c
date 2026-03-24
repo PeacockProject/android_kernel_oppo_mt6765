@@ -564,6 +564,8 @@ static void SCP_sensorHub_xcmd_putdata(union SCP_SENSOR_HUB_DATA *rsp,
 			req->req.sensorType, rsp->rsp.sensorType,
 			req->req.action, rsp->rsp.action);
 	} else {
+		if (rx_len > SENSOR_IPI_SIZE)
+			rx_len = SENSOR_IPI_SIZE;
 		memcpy(hw->rx, rsp, rx_len);
 		hw->count = rx_len;
 		complete(hw->context);
@@ -764,10 +766,9 @@ static void SCP_sensorHub_IPI_handler(int id,
 	cmd = SCP_sensorHub_find_cmd(rsp->rsp.action);
 	if (cmd != NULL)
 		cmd->handler(rsp, len);
-	else {
-		pr_err("cannot find cmd! try to find oppo cmd\n");
-		SCP_sensorHub_set_oppo_cmd(rsp,len);
-	}
+	else
+		pr_err_ratelimited("cannot find cmd action=%u, dropped\n",
+			(unsigned int)rsp->rsp.action);
 	#endif
 }
 

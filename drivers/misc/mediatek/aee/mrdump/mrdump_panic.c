@@ -149,6 +149,13 @@ int mrdump_common_die(int fiq_step, int reboot_reason, const char *msg,
 	int last_step;
 	int next_step;
 
+	/* Under MK boot, do not reboot on oops — let the kernel limp along
+	 * so PeacockOS can continue booting.  Only full panics should reboot. */
+	if (reboot_reason == AEE_REBOOT_MODE_KERNEL_OOPS) {
+		pr_err("mrdump: oops suppressed (MK boot), not rebooting\n");
+		return NOTIFY_DONE;
+	}
+
 #ifdef OPLUS_FEATURE_PHOENIX
 	if((AEE_REBOOT_MODE_KERNEL_OOPS == reboot_reason || AEE_REBOOT_MODE_KERNEL_PANIC == reboot_reason)
 		&& !kernel_panic_happened)

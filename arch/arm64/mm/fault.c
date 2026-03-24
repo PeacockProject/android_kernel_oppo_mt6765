@@ -278,6 +278,10 @@ static void die_kernel_fault(const char *msg, unsigned long addr,
 
 	pr_alert("Unable to handle kernel %s at virtual address %016lx\n", msg,
 		 addr);
+	/* Print PC/LR early — die() double-faults on this platform */
+	pr_alert("  pc : %pS\n", (void *)regs->pc);
+	pr_alert("  lr : %pS\n", (void *)regs->regs[30]);
+	pr_alert("  sp : %016llx  pstate : %08llx\n", regs->sp, regs->pstate);
 
 	mem_abort_decode(esr);
 

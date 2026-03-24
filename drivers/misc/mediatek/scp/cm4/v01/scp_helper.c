@@ -1918,6 +1918,13 @@ static int __init scp_init(void)
 {
 	int ret = 0;
 	int i = 0;
+
+	/* SCP coprocessor is unreliable after MK boot — it times out waiting
+	 * for the kernel handoff that MK delays.  Disable the entire SCP
+	 * subsystem to prevent NULL-pointer crashes from stale IPI state. */
+	pr_notice("[SCP] disabled: MK boot leaves SCP in undefined state\n");
+	return 0;
+
 #if SCP_BOOT_TIME_OUT_MONITOR
 	scp_ready_timer[SCP_A_ID].tid = SCP_A_TIMER;
 	timer_setup(&(scp_ready_timer[SCP_A_ID].tl), scp_wait_ready_timeout, 0);

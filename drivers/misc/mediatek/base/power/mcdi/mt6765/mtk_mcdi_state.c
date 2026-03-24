@@ -232,7 +232,9 @@ static int mtk_rgidle_enter(struct cpuidle_device *dev,
 static int mtk_mcidle_enter(struct cpuidle_device *dev,
 			      struct cpuidle_driver *drv, int index)
 {
-	mcdi_enter(dev->cpu);
+	/* MCDI deep idle disabled — SPM state is unreliable after MK boot.
+	 * Fall back to WFI to avoid memory corruption. */
+	wfi_enter(dev->cpu);
 	return index;
 }
 

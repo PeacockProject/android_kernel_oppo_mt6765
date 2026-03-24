@@ -1353,9 +1353,23 @@ static void expire_timers(struct timer_base *base, struct hlist_head *head)
 		timer = hlist_entry(head->first, struct timer_list, entry);
 
 		base->running_timer = timer;
-		detach_timer(timer, true);
 
 		fn = timer->function;
+
+		/*
+		 * Detect use-after-free: if the timer struct has been
+		 * returned to SLAB, the function pointer will be garbage.
+		 * Validate it points into kernel text before calling.
+		 * Drop the entire bucket — the hlist is corrupt.
+		 */
+		if (unlikely(!fn || !kernel_text_address((unsigned long)fn))) {
+			pr_err("timer %px has bad callback %px (use-after-free?), dropping bucket\n",
+			       timer, fn);
+			head->first = NULL;
+			break;
+		}
+
+		detach_timer(timer, true);
 
 		if (timer->flags & TIMER_IRQSAFE) {
 			raw_spin_unlock(&base->lock);
