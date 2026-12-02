@@ -136,7 +136,9 @@ endif
 # of -Idir to -I$(srctree)/dir except for absolute paths (starting with '/').
 
 ifeq ($(KBUILD_SRC),)
-__c_flags	= $(_c_flags)
+# In-tree builds need the same per-directory include path that O= builds get
+# below: vendor trace headers and <trace/...> includes rely on -I$(src).
+__c_flags	= $(if $(obj),$(call addtree,-I$(src)) -I$(obj)) 		  $(call flags,_c_flags)
 __a_flags	= $(_a_flags)
 __cpp_flags     = $(_cpp_flags)
 else
